@@ -34,8 +34,17 @@ Node 版本會讀 `.nvmrc`。如果建置時出現 Node 版本過舊的錯誤，
 
 ## 後端（Apps Script）
 
-`backend/Code.gs` 是目前線上使用的版本，內容沒有變動，不需要重新部署。
-前端呼叫的網址在 `src/pages/index.astro` 的 `SCRIPT_URL`；只有重新建立部署、網址改變時才需要改。
+`backend/Code.gs` 是線上使用的版本。前端呼叫的網址在 `src/pages/index.astro` 的 `SCRIPT_URL`；
+只有重新建立部署、網址改變時才需要改。
+
+試算表的 I 欄「間隔(小時)」是每一筆與上一餐（依餵食時間排序）相差幾小時，由程式自動計算：
+
+- 每記錄一餐，整欄 I 會重算一次，所以補登較早的時間也會算對。
+- 在試算表裡手動修改 A～E 欄時，`onEdit` 會自動重算。
+- 刪除整列後，用試算表上方選單「花花 → 重新計算間隔（I 欄）」手動重算。
+- 第一次換上這份程式後，在 Apps Script 編輯器選 `rebuildIntervals` 按「執行」一次，補齊舊資料。
+
+網頁上的「兩餐間隔」曲線圖使用後端回傳的 `intervals`（最近 16 次）。後端還沒更新時，網頁會先用最近五筆自己算。
 
 今日統計用的是 Apps Script 專案的時區，請在 Apps Script 的「專案設定」確認為 `Asia/Taipei`。
 
@@ -45,7 +54,7 @@ Node 版本會讀 `.nvmrc`。如果建置時出現 Node 版本過舊的錯誤，
 
 ## 檔案說明
 
-- `src/pages/index.astro`：首頁（表單、與 Apps Script 的讀寫、Three.js 場景）。
+- `src/pages/index.astro`：首頁（表單、與 Apps Script 的讀寫、Three.js 場景、兩餐間隔曲線圖）。
 - `public/service-worker.js`：同源資源的離線快取。
 - `public/.nojekyll`：讓 GitHub Pages 不經 Jekyll 處理。
 - `.github/workflows/deploy.yml`：GitHub Pages 自動部署。
