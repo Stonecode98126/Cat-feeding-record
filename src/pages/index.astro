@@ -13,7 +13,7 @@
   <title>花花 Pet Care｜餵食紀錄</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
   <script is:inline src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <style is:inline>
     :root {
@@ -541,6 +541,144 @@
     .submit { min-height: 46px; font-size: 16px; border-radius: 14px; }
 
     .recent { margin-top: 12px; padding: 12px 10px; }
+    /* ===== 兩餐間隔曲線（Three.js）：墨綠絲絨底＋香檳金 ===== */
+    .gap-panel {
+      --gold: #D9BD82;
+      --gold-soft: rgba(226, 206, 160, .74);
+      --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+      position: relative;
+      margin-top: 12px;
+      padding: 12px 12px 8px;
+      border-radius: 18px;
+      overflow: hidden;
+      color: #E9DDBF;
+      background:
+        radial-gradient(120% 90% at 12% 0%, rgba(217, 189, 130, .17), transparent 58%),
+        radial-gradient(90% 70% at 100% 100%, rgba(120, 140, 100, .16), transparent 60%),
+        linear-gradient(160deg, #2B3729 0%, #1D261E 55%, #161D17 100%);
+      border: 1px solid rgba(217, 189, 130, .42);
+      box-shadow:
+        inset 0 0 0 4px #1D261E,
+        inset 0 0 0 5px rgba(217, 189, 130, .2),
+        0 10px 26px rgba(28, 37, 29, .26);
+    }
+
+    .gap-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 2px 10px;
+      padding: 2px 6px 0;
+    }
+
+    .gap-head h2 {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      color: var(--gold);
+    }
+
+    .gap-stats {
+      font-size: 12px;
+      color: #CFC2A2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gap-stats b {
+      font-family: var(--serif);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #F1DEAF;
+    }
+
+    .gap-stage {
+      position: relative;
+      aspect-ratio: 2.3 / 1;
+      max-height: 230px;
+      margin-top: 2px;
+    }
+
+    .gap-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: pan-y;
+      cursor: pointer;
+    }
+
+    .gap-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      font-size: 10.5px;
+      line-height: 1;
+      color: var(--gold-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gap-labels span {
+      position: absolute;
+      white-space: nowrap;
+      transform: translate(-50%, 0);
+    }
+
+    .gap-labels .y { transform: translate(-100%, -50%); padding-right: 6px; }
+    .gap-labels .day { color: #EBD39D; font-weight: 600; }
+    .gap-labels .ref { color: #EBAA9C; transform: translate(-100%, -130%); }
+
+    .gap-tip {
+      position: absolute;
+      z-index: 2;
+      min-width: 118px;
+      padding: 7px 10px 8px;
+      border-radius: 10px;
+      background: rgba(20, 27, 21, .92);
+      border: 1px solid rgba(217, 189, 130, .55);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+      font-size: 12px;
+      line-height: 1.45;
+      color: #E9DDBF;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .gap-tip b { font-family: var(--serif); color: #F1DEAF; font-size: 13px; }
+    .gap-tip .short { color: #F0B1A3; }
+    .gap-tip[hidden] { display: none; }
+
+    .gap-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--gold-soft);
+    }
+
+    .gap-empty[hidden] { display: none; }
+
+    .gap-legend {
+      padding: 0 6px;
+      font-size: 11px;
+      color: rgba(207, 194, 162, .78);
+    }
+
+    .gap-legend i {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin: 0 4px 1px 0;
+      border-radius: 50%;
+      background: #E9A99C;
+      vertical-align: middle;
+    }
   </style>
 </head>
 <body>
@@ -599,6 +737,20 @@
         <button type="submit" class="submit" id="submitBtn">記錄這一餐</button>
       </div>
     </form>
+
+    <section class="gap-panel" aria-labelledby="gapTitle">
+      <div class="gap-head">
+        <h2 id="gapTitle">兩餐間隔</h2>
+        <p class="gap-stats" id="gapStats"></p>
+      </div>
+      <div class="gap-stage" id="gapStage">
+        <canvas id="gapCanvas" role="img" aria-label="最近幾餐之間相隔幾小時的曲線圖"></canvas>
+        <div class="gap-labels" id="gapLabels" aria-hidden="true"></div>
+        <div class="gap-tip" id="gapTip" hidden></div>
+        <p class="gap-empty" id="gapEmpty">讀取中…</p>
+      </div>
+      <p class="gap-legend" id="gapLegend"><i></i>少於 2 小時的間隔・點曲線上的點看詳細</p>
+    </section>
 
     <section class="recent" aria-labelledby="recentTitle">
       <h2 id="recentTitle">最近五筆</h2>
@@ -852,6 +1004,24 @@
       toast('還拿不到試算表網址：請確認網路，或換上新版 Code.gs 並重新部署', true);
     });
 
+    // ====== 兩餐間隔：交給曲線圖 ======
+    function setGapData(data) {
+      let list = data && data.intervals;
+      let partial = false;
+      if (!Array.isArray(list) && data && Array.isArray(data.recent)) {
+        // 舊版後端沒有 intervals：先用最近五筆自己算，筆數較少
+        const r = data.recent.slice().sort((a, b) => toMs(a.time) - toMs(b.time));
+        list = r.slice(1).map((x, i) => ({
+          time: toMs(x.time),
+          hours: Math.round((toMs(x.time) - toMs(r[i].time)) / 36000) / 100,
+          feeder: x.feeder
+        }));
+        partial = true;
+      }
+      window.__gapData = { list: Array.isArray(list) ? list : [], partial };
+      if (window.__gapChart) window.__gapChart.setData(window.__gapData);
+    }
+
     // ====== 讀取上一餐 ======
     async function fetchLast() {
       const box = $('lastFeed');
@@ -865,11 +1035,13 @@
         if (!data.ok) {
           box.textContent = `讀不到上一餐：${data.error || '未知錯誤'}`;
           $('recentEmpty').textContent = '讀不到記錄。';
+          $('gapEmpty').textContent = '讀不到記錄。';
           return;
         }
         setSheetUrl(data.sheetUrl);
         renderRecent(data.recent);
         renderToday(data.today);
+        setGapData(data);
         if (data.last) {
           state.last = data.last;
           renderLast();
@@ -879,6 +1051,7 @@
       } catch (err) {
         box.textContent = '讀不到上一餐：請檢查網路，重新整理頁面。';
         $('recentEmpty').textContent = '讀不到記錄：請檢查網路。';
+        $('gapEmpty').textContent = '讀不到記錄：請檢查網路。';
       }
     }
 
@@ -931,6 +1104,7 @@
         if (!data.ok) throw new Error(data.error || '寫入失敗');
         if (data.recent) renderRecent(data.recent);
         renderToday(data.today);
+        setGapData(data);
 
         state.last = data.last || { time: payload.feedTime, feeder: payload.feeder, food: payload.food, amount: payload.amount,
                                     status: payload.catStatus, note: payload.note };
@@ -1671,6 +1845,454 @@
         stage.update(now, dt);
       }
       requestAnimationFrame(frame);
+    })();
+  </script>
+  <!-- ============================================================
+       4. 兩餐間隔曲線（Three.js）：香檳金曲線＋墨綠絲絨底
+       橫軸是餵食的日期時間（依實際時間比例排開），縱軸是距離上一餐幾小時
+       ============================================================ -->
+  <script is:inline>
+    (function () {
+      const stage = $('gapStage'), canvas = $('gapCanvas'), labelsEl = $('gapLabels');
+      const tip = $('gapTip'), empty = $('gapEmpty'), statsEl = $('gapStats'), legend = $('gapLegend');
+      const REF_H = MIN_GAP_MIN / 60;          // 最短間隔參考線（與送出時的提醒同一個數字）
+      const REVEAL_MS = 1900;                  // 曲線由左到右畫出來的時間
+      const PW = 10, PH = 4, FOV = 26;         // 圖在 3D 空間裡的寬、高
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const clamp01 = v => Math.min(1, Math.max(0, v));
+      const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      const popIn = k => { const c = 1.9; return k <= 0 ? 0 : 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+
+      let current = { list: [], partial: false };
+
+      // ---------- 不需要 3D 也能顯示的部分：摘要數字與提示文字 ----------
+      function renderText(list, partial) {
+        if (list.length) {
+          const hs = list.map(d => d.hours);
+          const avg = hs.reduce((a, b) => a + b, 0) / hs.length;
+          statsEl.innerHTML = `平均 <b>${fmtGap(avg * 3600000)}</b>・最短 <b>${fmtGap(Math.min(...hs) * 3600000)}</b>`;
+          canvas.setAttribute('aria-label',
+            `最近 ${list.length} 次兩餐間隔的曲線圖，平均 ${fmtGap(avg * 3600000)}，最短 ${fmtGap(Math.min(...hs) * 3600000)}`);
+        } else {
+          statsEl.textContent = '';
+        }
+        legend.innerHTML = `<i></i>少於 ${fmtGap(REF_H * 3600000)}的間隔・點曲線上的點看詳細` +
+          (partial ? '<br>目前只用最近五筆計算；換上新版 Code.gs 並重新部署後會顯示更多。' : '');
+      }
+
+      let renderer = null;
+      if (typeof THREE !== 'undefined') {
+        try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { renderer = null; }
+      }
+      if (!renderer) {
+        window.__gapChart = {
+          setData(d) {
+            current = d;
+            renderText(d.list, d.partial);
+            empty.hidden = false;
+            empty.textContent = d.list.length ? '這台裝置無法顯示 3D 曲線圖。' : '至少要有兩筆記錄，才算得出間隔。';
+          }
+        };
+        if (window.__gapData) window.__gapChart.setData(window.__gapData);
+        return;
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
+
+      // ---------- 環境光源：讓金屬曲線有真正的金屬反光 ----------
+      (function makeEnvironment() {
+        const env = new THREE.Scene();
+        const sky = new THREE.Mesh(
+          new THREE.SphereGeometry(20, 32, 16),
+          new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            uniforms: {},
+            vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: 'varying vec3 vP; void main(){ float h = vP.y * .5 + .5; vec3 low = vec3(.05,.07,.05); vec3 mid = vec3(.32,.27,.18); vec3 top = vec3(1.0,.92,.76); vec3 c = mix(low, mid, smoothstep(.0,.55,h)); c = mix(c, top, smoothstep(.62,1.0,h)); gl_FragColor = vec4(c, 1.0); }'
+          })
+        );
+        env.add(sky);
+        // 幾片亮面：在曲線上形成細長的高光
+        [[0, 9, 6, 14, 2.2], [-11, 4, 4, 3, 7], [11, 3, -3, 3, 6]].forEach(([x, y, z, w, h]) => {
+          const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0xFFF4DC, side: THREE.DoubleSide }));
+          panel.position.set(x, y, z);
+          panel.lookAt(0, 0, 0);
+          env.add(panel);
+        });
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(env, 0.035).texture;
+        pmrem.dispose();
+      })();
+
+      scene.add(new THREE.AmbientLight(0xFFF1D8, 0.25));
+      const key = new THREE.DirectionalLight(0xFFF0D2, 1.2);
+      key.position.set(-4, 7, 9);
+      scene.add(key);
+      const sheen = new THREE.PointLight(0xFFE0A0, 18, 9, 2);   // 沿著曲線慢慢移動的光，讓金色流動
+      sheen.position.set(0, 3, 2);
+      scene.add(sheen);
+
+      // ---------- 共用材質與貼圖 ----------
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xD8B26A, metalness: 1, roughness: 0.24, envMapIntensity: 1.25 });
+      const roseMat = new THREE.MeshStandardMaterial({ color: 0xE69A8A, metalness: 0.85, roughness: 0.3, envMapIntensity: 1.1 });
+
+      function glowTexture() {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const g = c.getContext('2d');
+        const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, 'rgba(255,240,205,1)');
+        grad.addColorStop(0.25, 'rgba(240,205,140,.55)');
+        grad.addColorStop(1, 'rgba(240,205,140,0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 64, 64);
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+      const GLOW = glowTexture();
+
+      // ---------- 飄浮的金粉（固定存在，不隨資料重建） ----------
+      const DUST = 70;
+      const dustGeo = new THREE.BufferGeometry();
+      const dustPos = new Float32Array(DUST * 3), dustSpeed = new Float32Array(DUST);
+      for (let i = 0; i < DUST; i++) {
+        dustPos[i * 3] = (Math.random() - 0.5) * (PW + 3);
+        dustPos[i * 3 + 1] = Math.random() * (PH + 1) - 0.3;
+        dustPos[i * 3 + 2] = -2.2 + Math.random() * 2.6;
+        dustSpeed[i] = 0.00012 + Math.random() * 0.00025;
+      }
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+        map: GLOW, size: 0.11, transparent: true, opacity: 0.55, depthWrite: false,
+        blending: THREE.AdditiveBlending, color: 0xF2D9A2
+      }));
+      scene.add(dust);
+
+      // ---------- 依資料建立的部分 ----------
+      const plot = new THREE.Group();
+      scene.add(plot);
+      let built = null;   // { pts, list, segX, tube, glow, area, dots, halo, labels }
+
+      function disposeGroup(g) {
+        g.traverse(o => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material && o.material !== goldMat && o.material !== roseMat) o.material.dispose();
+        });
+        g.clear();
+      }
+
+      function niceTop(v) {
+        const steps = [2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 30, 36, 48, 72];
+        return steps.find(s => s >= v) || Math.ceil(v / 24) * 24;
+      }
+      function tickStep(top) {
+        return [0.5, 1, 2, 3, 4, 6, 8, 12, 24].find(s => top / s <= 4) || 24;
+      }
+
+      function line(points, mat) {
+        return new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), mat);
+      }
+
+      function build(list) {
+        disposeGroup(plot);
+        labelsEl.innerHTML = '';
+        tip.hidden = true;
+        built = null;
+        if (!list.length) return;
+
+        const t0 = list[0].time, t1 = list[list.length - 1].time;
+        const span = Math.max(1, t1 - t0);
+        const top = niceTop(Math.max(REF_H * 1.3, ...list.map(d => d.hours)) * 1.12);
+        const X = t => list.length === 1 ? 0 : -PW / 2 + (t - t0) / span * PW;
+        const Y = h => clamp01(h / top) * PH;
+
+        // 同一時間的兩筆會讓曲線打結：往右推一點點
+        const pts = [];
+        list.forEach(d => {
+          let x = X(d.time);
+          if (pts.length && x <= pts[pts.length - 1].x + 0.02) x = pts[pts.length - 1].x + 0.02;
+          pts.push(new THREE.Vector3(x, Y(d.hours), 0));
+        });
+
+        const labels = [];
+        const addLabel = (text, cls, pos) => {
+          const el = document.createElement('span');
+          el.textContent = text;
+          if (cls) el.className = cls;
+          labelsEl.appendChild(el);
+          labels.push({ el, pos });
+        };
+
+        // 橫線：每個小時刻度一條，底線較亮
+        const gridMat = new THREE.LineBasicMaterial({ color: 0xD9BD82, transparent: true, opacity: 0.13, depthWrite: false });
+        const baseMat = new THREE.LineBasicMaterial({ color: 0xD9BD82, transparent: true, opacity: 0.45, depthWrite: false });
+        const step = tickStep(top);
+        for (let v = 0; v <= top + 1e-6; v += step) {
+          const y = Y(v);
+          plot.add(line([new THREE.Vector3(-PW / 2 - 0.1, y, -0.02), new THREE.Vector3(PW / 2 + 0.1, y, -0.02)], v === 0 ? baseMat : gridMat));
+          addLabel(`${v}h`, 'y', new THREE.Vector3(-PW / 2 - 0.1, y, 0));
+        }
+
+        // 直線與橫軸文字：日期（午夜）與時間刻度
+        const hrs = span / 3600000;
+        const stepH = list.length === 1 ? 24 : ([1, 2, 3, 6, 12, 24, 48, 72, 168].find(s => hrs / s <= 6) || 168);
+        const dayMat = new THREE.LineBasicMaterial({ color: 0xD9BD82, transparent: true, opacity: 0.09, depthWrite: false });
+        if (list.length === 1) {
+          const d = new Date(t0);
+          addLabel(`${d.getMonth() + 1}/${d.getDate()}`, 'day', new THREE.Vector3(0, -0.14, 0));
+        } else {
+          const d = new Date(t0);
+          d.setMinutes(0, 0, 0);
+          if (stepH >= 24) d.setHours(0);
+          while (d.getTime() < t0 || (stepH < 24 && d.getHours() % stepH !== 0)) d.setHours(d.getHours() + 1);
+          for (; d.getTime() <= t1; d.setHours(d.getHours() + stepH)) {
+            const x = X(d.getTime());
+            const midnight = d.getHours() === 0;
+            if (midnight) plot.add(line([new THREE.Vector3(x, 0, -0.03), new THREE.Vector3(x, PH, -0.03)], dayMat));
+            addLabel(midnight ? `${d.getMonth() + 1}/${d.getDate()}` : `${pad2(d.getHours())}:00`,
+              midnight ? 'day' : '', new THREE.Vector3(x, -0.14, 0));
+          }
+        }
+
+        // 最短間隔參考線（玫瑰金虛線）
+        if (REF_H < top) {
+          const ry = Y(REF_H);
+          const ref = line([new THREE.Vector3(-PW / 2, ry, -0.01), new THREE.Vector3(PW / 2, ry, -0.01)],
+            new THREE.LineDashedMaterial({ color: 0xEBA596, dashSize: 0.16, gapSize: 0.12, transparent: true, opacity: 0.75, depthWrite: false }));
+          ref.computeLineDistances();
+          plot.add(ref);
+          addLabel(fmtGap(REF_H * 3600000), 'ref', new THREE.Vector3(PW / 2, ry, 0));
+        }
+
+        // 每個點往下一條細線，讓時間位置看得清楚
+        const stemMat = new THREE.LineBasicMaterial({ color: 0xD9BD82, transparent: true, opacity: 0.2, depthWrite: false });
+        pts.forEach(p => plot.add(line([new THREE.Vector3(p.x, 0, -0.01), p.clone().setZ(-0.01)], stemMat)));
+
+        let tube = null, glow = null, area = null, segX = [];
+        if (pts.length >= 2) {
+          const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+          const segs = Math.min(600, Math.max(120, pts.length * 28));
+          const radial = 12;
+          const samples = curve.getSpacedPoints(segs);   // 與 TubeGeometry 用同樣的取樣，畫出進度才對得上
+          segX = samples.map(p => p.x);
+
+          tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.055, radial, false), goldMat);
+          glow = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.17, 8, false),
+            new THREE.MeshBasicMaterial({ color: 0xE8C27A, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending }));
+          tube.userData.perSeg = radial * 6;
+          glow.userData.perSeg = 8 * 6;
+
+          // 曲線下方的金色漸層
+          const pos = [], topAttr = [], idx = [];
+          samples.forEach((p, i) => {
+            pos.push(p.x, Math.max(0, p.y), -0.015, p.x, 0, -0.015);
+            topAttr.push(1, 0);
+            if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+          });
+          const ag = new THREE.BufferGeometry();
+          ag.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          ag.setAttribute('aTop', new THREE.Float32BufferAttribute(topAttr, 1));
+          ag.setIndex(idx);
+          area = new THREE.Mesh(ag, new THREE.ShaderMaterial({
+            transparent: true, depthWrite: false, side: THREE.DoubleSide,
+            uniforms: { uColor: { value: new THREE.Color(0xC9A15C) }, uReveal: { value: -99 }, uOpacity: { value: 0.42 } },
+            vertexShader: 'attribute float aTop; varying float vTop; varying float vX; void main(){ vTop = aTop; vX = position.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: 'uniform vec3 uColor; uniform float uReveal; uniform float uOpacity; varying float vTop; varying float vX; void main(){ if (vX > uReveal) discard; gl_FragColor = vec4(uColor, pow(vTop, 1.5) * uOpacity); }'
+          }));
+          plot.add(area, glow, tube);
+        }
+
+        // 圓點：少於最短間隔的用玫瑰金
+        const dotGeo = new THREE.SphereGeometry(0.11, 24, 16);
+        const dots = pts.map((p, i) => {
+          const m = new THREE.Mesh(dotGeo, list[i].hours < REF_H ? roseMat : goldMat);
+          m.position.copy(p);
+          m.scale.setScalar(0.001);
+          plot.add(m);
+          return m;
+        });
+
+        // 最新一筆的光暈
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xFFE3A8 }));
+        halo.position.copy(pts[pts.length - 1]).setZ(0.05);
+        halo.scale.setScalar(0.001);
+        plot.add(halo);
+
+        built = { pts, list, segX, tube, glow, area, dots, halo, labels, selected: -1 };
+      }
+
+      // ---------- 版面與鏡頭 ----------
+      let W = 0, H = 0, dist = 20;
+      const target = new THREE.Vector3(-0.35, (PH - 0.55) / 2, 0);
+      function layout() {
+        const w = Math.floor(stage.clientWidth), h = Math.floor(stage.clientHeight);
+        if (w < 2 || h < 2) return false;
+        if (w === W && h === H) return true;
+        W = w; H = h;
+        renderer.setSize(W, H, false);
+        camera.aspect = W / H;
+        camera.updateProjectionMatrix();
+        const tan = Math.tan(FOV * Math.PI / 360);
+        const needW = PW + 1.9, needH = PH + 1.05;   // 左邊留給 y 軸文字、下方留給日期
+        dist = Math.max(needW / (2 * tan * camera.aspect), needH / (2 * tan)) * 1.04;
+        return true;
+      }
+
+      function placeCamera(now) {
+        const az = -0.13 + (reduceMotion ? 0 : 0.07 * Math.sin(now * 0.00022));
+        const el = 0.07 + (reduceMotion ? 0 : 0.02 * Math.sin(now * 0.00017 + 1.3));
+        camera.position.set(
+          target.x + dist * Math.sin(az) * Math.cos(el),
+          target.y + dist * Math.sin(el),
+          target.z + dist * Math.cos(az) * Math.cos(el)
+        );
+        camera.lookAt(target);
+        camera.updateMatrixWorld();
+      }
+
+      const v3 = new THREE.Vector3();
+      function toScreen(p) {
+        v3.copy(p).project(camera);
+        return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H };
+      }
+
+      function placeLabels() {
+        if (!built) return;
+        built.labels.forEach(l => {
+          const s = toScreen(l.pos);
+          l.el.style.left = `${s.x.toFixed(1)}px`;
+          l.el.style.top = `${s.y.toFixed(1)}px`;
+        });
+        if (built.selected >= 0) placeTip(built.selected);
+      }
+
+      // ---------- 點選：顯示那一餐的時間與間隔 ----------
+      function placeTip(i) {
+        const s = toScreen(built.pts[i]);
+        const tw = tip.offsetWidth, th = tip.offsetHeight;
+        let x = s.x - tw / 2, y = s.y - th - 14;
+        if (y < 2) y = s.y + 14;
+        x = Math.max(2, Math.min(W - tw - 2, x));
+        tip.style.left = `${x}px`;
+        tip.style.top = `${y}px`;
+      }
+
+      function select(i) {
+        if (!built) return;
+        built.selected = i;
+        if (i < 0) { tip.hidden = true; return; }
+        const d = built.list[i];
+        const short = d.hours < REF_H;
+        tip.innerHTML = `<b>${fmtTime(new Date(d.time))}</b>　${esc(d.feeder || '')}<br>` +
+          `<span class="${short ? 'short' : ''}">距上一餐 ${fmtGap(d.hours * 3600000)}</span>`;
+        tip.hidden = false;
+        placeTip(i);
+        if (reduceMotion) render(performance.now());
+      }
+
+      canvas.addEventListener('pointerdown', e => {
+        if (!built) return;
+        const r = canvas.getBoundingClientRect();
+        const px = e.clientX - r.left, py = e.clientY - r.top;
+        let best = -1, bestD = 34;
+        built.pts.forEach((p, i) => {
+          const s = toScreen(p);
+          const d = Math.hypot((s.x - px) * 0.8, (s.y - py) * 0.5);
+          if (d < bestD) { bestD = d; best = i; }
+        });
+        select(best === built.selected ? -1 : best);
+      });
+
+      // ---------- 每一格的更新 ----------
+      let revealAt = 0;
+      function render(now) {
+        if (!layout()) return;
+        placeCamera(now);
+        const k = built ? (reduceMotion ? 1 : ease(clamp01((now - revealAt) / REVEAL_MS))) : 0;
+
+        if (built) {
+          const revealX = -PW / 2 - 0.05 + k * (PW + 0.1);
+          if (built.tube) {
+            let n = 0;
+            while (n < built.segX.length - 1 && built.segX[n + 1] <= revealX) n++;
+            if (k >= 1) n = built.segX.length - 1;
+            built.tube.geometry.setDrawRange(0, n * built.tube.userData.perSeg);
+            built.glow.geometry.setDrawRange(0, n * built.glow.userData.perSeg);
+            built.area.material.uniforms.uReveal.value = k >= 1 ? 99 : revealX;
+          }
+          built.dots.forEach((m, i) => {
+            const p = built.pts[i];
+            const a = reduceMotion ? 1 : popIn(clamp01((revealX - p.x) / 0.7 + 0.15));
+            m.scale.setScalar(Math.max(0.001, a * (i === built.selected ? 1.45 : 1)));
+          });
+          const last = built.pts.length - 1;
+          const pulse = reduceMotion ? 1 : 1 + 0.12 * Math.sin(now * 0.004);
+          built.halo.scale.setScalar(Math.max(0.001, built.dots[last].scale.x * 0.95 * pulse));
+          built.halo.material.opacity = 0.85;
+          // 金色的光沿著曲線緩慢來回
+          sheen.position.x = reduceMotion ? 0 : Math.sin(now * 0.00035) * PW * 0.45;
+        }
+
+        if (!reduceMotion) {
+          const arr = dust.geometry.attributes.position.array;
+          for (let i = 0; i < DUST; i++) {
+            arr[i * 3 + 1] += dustSpeed[i] * 16;
+            arr[i * 3] += Math.sin(now * 0.0004 + i) * 0.0009;
+            if (arr[i * 3 + 1] > PH + 0.8) arr[i * 3 + 1] = -0.3;
+          }
+          dust.geometry.attributes.position.needsUpdate = true;
+        }
+
+        renderer.render(scene, camera);
+        placeLabels();
+      }
+
+      // 看得到時才動畫；捲出畫面或切到背景就停下來省電
+      let visible = false, running = false, startedReveal = false;
+      function loop(now) {
+        if (!visible || document.hidden) { running = false; return; }
+        render(now);
+        requestAnimationFrame(loop);
+      }
+      function wake() {
+        if (built && visible && !startedReveal) { startedReveal = true; revealAt = performance.now(); }
+        if (reduceMotion) { render(performance.now()); return; }
+        if (!running && visible && !document.hidden) { running = true; requestAnimationFrame(loop); }
+      }
+
+      new IntersectionObserver(entries => {
+        visible = entries[0].isIntersecting;
+        wake();
+      }, { threshold: 0.15 }).observe(stage);
+      document.addEventListener('visibilitychange', wake);
+      new ResizeObserver(() => { render(performance.now()); }).observe(stage);
+
+      // 換上新資料（打開頁面、記錄一餐之後）就重畫一次
+      function setData(d) {
+        current = d;
+        renderText(d.list, d.partial);
+        if (!d.list.length) {
+          build([]);
+          empty.hidden = false;
+          empty.textContent = '至少要有兩筆記錄，才算得出間隔。';
+          render(performance.now());
+          return;
+        }
+        empty.hidden = true;
+        build(d.list);
+        startedReveal = false;
+        wake();
+        render(performance.now());
+      }
+
+      window.__gapChart = { setData };
+      if (window.__gapData) setData(window.__gapData);
     })();
   </script>
 </body>
