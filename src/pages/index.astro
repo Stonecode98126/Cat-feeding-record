@@ -593,6 +593,67 @@
       color: #F1DEAF;
     }
 
+    .gap-range {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 6px 0;
+      font-size: 12px;
+      color: #CFC2A2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gap-range label { white-space: nowrap; }
+    .gap-range label b { font-family: var(--serif); font-size: 15px; color: #F1DEAF; }
+    .gap-range .end { font-size: 10.5px; color: rgba(207, 194, 162, .7); }
+
+    .gap-range input {
+      --fill: 100%;
+      flex: 1;
+      min-width: 0;
+      height: 28px;
+      margin: 0;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    .gap-range input::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #B8914F, #F0D79E var(--fill), rgba(217, 189, 130, .22) var(--fill));
+    }
+
+    .gap-range input::-moz-range-track {
+      height: 4px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #B8914F, #F0D79E var(--fill), rgba(217, 189, 130, .22) var(--fill));
+    }
+
+    .gap-range input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      margin-top: -9px;
+      border-radius: 50%;
+      border: 2px solid #FFF1CF;
+      background: radial-gradient(circle at 35% 30%, #FFF4D6, #D9B56E 55%, #9C7838);
+      box-shadow: 0 0 0 4px rgba(217, 189, 130, .18), 0 2px 6px rgba(0, 0, 0, .45);
+    }
+
+    .gap-range input::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #FFF1CF;
+      background: radial-gradient(circle at 35% 30%, #FFF4D6, #D9B56E 55%, #9C7838);
+      box-shadow: 0 0 0 4px rgba(217, 189, 130, .18), 0 2px 6px rgba(0, 0, 0, .45);
+    }
+
+    .gap-range input:focus-visible { outline: 2px solid #F0D79E; outline-offset: 2px; border-radius: 8px; }
+
     .gap-stage {
       position: relative;
       aspect-ratio: 2.3 / 1;
@@ -743,13 +804,19 @@
         <h2 id="gapTitle">兩餐間隔</h2>
         <p class="gap-stats" id="gapStats"></p>
       </div>
+      <div class="gap-range">
+        <label for="gapDays">最近 <b id="gapDaysOut">15</b> 天</label>
+        <span class="end" aria-hidden="true">7</span>
+        <input type="range" id="gapDays" min="7" max="15" step="1" value="15" aria-describedby="gapStats">
+        <span class="end" aria-hidden="true">15</span>
+      </div>
       <div class="gap-stage" id="gapStage">
         <canvas id="gapCanvas" role="img" aria-label="最近幾餐之間相隔幾小時的曲線圖"></canvas>
         <div class="gap-labels" id="gapLabels" aria-hidden="true"></div>
         <div class="gap-tip" id="gapTip" hidden></div>
         <p class="gap-empty" id="gapEmpty">讀取中…</p>
       </div>
-      <p class="gap-legend" id="gapLegend"><i></i>少於 2 小時的間隔・點曲線上的點看詳細</p>
+      <p class="gap-legend" id="gapLegend"><i></i>少於 2 小時的間隔・點曲線上的點看詳細・拖拉桿選 7～15 天</p>
     </section>
 
     <section class="recent" aria-labelledby="recentTitle">
@@ -1865,6 +1932,21 @@
 
       let current = { list: [], partial: false };
 
+      // ---------- 拉桿：一次下載 15 天，拉桿只決定畫最近幾天 ----------
+      const daysInput = $('gapDays'), daysOut = $('gapDaysOut');
+      const DAY_MS = 24 * 3600000;
+      let days = Number(load('gapDays'));
+      if (!(days >= 7 && days <= 15)) days = 15;
+      function showDays() {
+        daysInput.value = days;
+        daysOut.textContent = days;
+        daysInput.style.setProperty('--fill', `${(days - 7) / 8 * 100}%`);
+        daysInput.setAttribute('aria-valuetext', `最近 ${days} 天`);
+      }
+      showDays();
+      const windowStart = () => Date.now() - days * DAY_MS;
+      const inWindow = list => list.filter(d => d.time >= windowStart());
+
       // ---------- 不需要 3D 也能顯示的部分：摘要數字與提示文字 ----------
       function renderText(list, partial) {
         if (list.length) {
@@ -1872,11 +1954,11 @@
           const avg = hs.reduce((a, b) => a + b, 0) / hs.length;
           statsEl.innerHTML = `平均 <b>${fmtGap(avg * 3600000)}</b>・最短 <b>${fmtGap(Math.min(...hs) * 3600000)}</b>`;
           canvas.setAttribute('aria-label',
-            `最近 ${list.length} 次兩餐間隔的曲線圖，平均 ${fmtGap(avg * 3600000)}，最短 ${fmtGap(Math.min(...hs) * 3600000)}`);
+            `最近 ${days} 天、${list.length} 次兩餐間隔的曲線圖，平均 ${fmtGap(avg * 3600000)}，最短 ${fmtGap(Math.min(...hs) * 3600000)}`);
         } else {
           statsEl.textContent = '';
         }
-        legend.innerHTML = `<i></i>少於 ${fmtGap(REF_H * 3600000)}的間隔・點曲線上的點看詳細` +
+        legend.innerHTML = `<i></i>少於 ${fmtGap(REF_H * 3600000)}的間隔・點曲線上的點看詳細・拖拉桿選 7～15 天` +
           (partial ? '<br>目前只用最近五筆計算；換上新版 Code.gs 並重新部署後會顯示更多。' : '');
       }
 
@@ -1888,11 +1970,16 @@
         window.__gapChart = {
           setData(d) {
             current = d;
-            renderText(d.list, d.partial);
+            const list = inWindow(d.list);
+            renderText(list, d.partial);
             empty.hidden = false;
-            empty.textContent = d.list.length ? '這台裝置無法顯示 3D 曲線圖。' : '至少要有兩筆記錄，才算得出間隔。';
+            empty.textContent = list.length ? '這台裝置無法顯示 3D 曲線圖。' : `最近 ${days} 天沒有可計算的間隔。`;
           }
         };
+        daysInput.addEventListener('input', () => {
+          days = Number(daysInput.value); showDays(); save('gapDays', days);
+          window.__gapChart.setData(current);
+        });
         if (window.__gapData) window.__gapChart.setData(window.__gapData);
         return;
       }
@@ -2006,10 +2093,10 @@
         built = null;
         if (!list.length) return;
 
-        const t0 = list[0].time, t1 = list[list.length - 1].time;
+        const t1 = Date.now(), t0 = Math.min(windowStart(), list[0].time);
         const span = Math.max(1, t1 - t0);
         const top = niceTop(Math.max(REF_H * 1.3, ...list.map(d => d.hours)) * 1.12);
-        const X = t => list.length === 1 ? 0 : -PW / 2 + (t - t0) / span * PW;
+        const X = t => -PW / 2 + (t - t0) / span * PW;
         const Y = h => clamp01(h / top) * PH;
 
         // 同一時間的兩筆會讓曲線打結：往右推一點點
@@ -2041,17 +2128,18 @@
 
         // 直線與橫軸文字：日期（午夜）與時間刻度
         const hrs = span / 3600000;
-        const stepH = list.length === 1 ? 24 : ([1, 2, 3, 6, 12, 24, 48, 72, 168].find(s => hrs / s <= 6) || 168);
+        const stepH = [1, 2, 3, 6, 12, 24, 48, 72, 168].find(s => hrs / s <= 8) || 168;
         const dayMat = new THREE.LineBasicMaterial({ color: 0xD9BD82, transparent: true, opacity: 0.09, depthWrite: false });
-        if (list.length === 1) {
-          const d = new Date(t0);
-          addLabel(`${d.getMonth() + 1}/${d.getDate()}`, 'day', new THREE.Vector3(0, -0.14, 0));
-        } else {
+        {
           const d = new Date(t0);
           d.setMinutes(0, 0, 0);
-          if (stepH >= 24) d.setHours(0);
-          while (d.getTime() < t0 || (stepH < 24 && d.getHours() % stepH !== 0)) d.setHours(d.getHours() + 1);
-          for (; d.getTime() <= t1; d.setHours(d.getHours() + stepH)) {
+          if (stepH >= 24) {
+            d.setHours(0);                                   // 以天為單位：從午夜開始，一次跳整天
+            while (d.getTime() < t0) d.setDate(d.getDate() + 1);
+          } else {
+            while (d.getTime() < t0 || d.getHours() % stepH !== 0) d.setHours(d.getHours() + 1);
+          }
+          for (; d.getTime() <= t1; stepH >= 24 ? d.setDate(d.getDate() + stepH / 24) : d.setHours(d.getHours() + stepH)) {
             const x = X(d.getTime());
             const midnight = d.getHours() === 0;
             if (midnight) plot.add(line([new THREE.Vector3(x, 0, -0.03), new THREE.Vector3(x, PH, -0.03)], dayMat));
@@ -2076,14 +2164,18 @@
 
         let tube = null, glow = null, area = null, segX = [];
         if (pts.length >= 2) {
-          const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-          const segs = Math.min(600, Math.max(120, pts.length * 28));
+          // 點多時曲線改得較直，急降的地方才不會繞出多餘的彎
+          const dense = pts.length > 30;
+          const curve = dense ? new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.12)
+                              : new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+          const tubeR = dense ? 0.034 : 0.055, glowR = dense ? 0.1 : 0.17;
+            const segs = Math.min(900, Math.max(120, pts.length * 14));
           const radial = 12;
           const samples = curve.getSpacedPoints(segs);   // 與 TubeGeometry 用同樣的取樣，畫出進度才對得上
           segX = samples.map(p => p.x);
 
-          tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.055, radial, false), goldMat);
-          glow = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.17, 8, false),
+          tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, tubeR, radial, false), goldMat);
+          glow = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, glowR, 8, false),
             new THREE.MeshBasicMaterial({ color: 0xE8C27A, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending }));
           tube.userData.perSeg = radial * 6;
           glow.userData.perSeg = 8 * 6;
@@ -2109,7 +2201,7 @@
         }
 
         // 圓點：少於最短間隔的用玫瑰金
-        const dotGeo = new THREE.SphereGeometry(0.11, 24, 16);
+        const dotGeo = new THREE.SphereGeometry(list.length > 45 ? 0.07 : list.length > 25 ? 0.09 : 0.11, 20, 14);
         const dots = pts.map((p, i) => {
           const m = new THREE.Mesh(dotGeo, list[i].hours < REF_H ? roseMat : goldMat);
           m.position.copy(p);
@@ -2274,22 +2366,43 @@
       new ResizeObserver(() => { render(performance.now()); }).observe(stage);
 
       // 換上新資料（打開頁面、記錄一餐之後）就重畫一次
-      function setData(d) {
-        current = d;
-        renderText(d.list, d.partial);
-        if (!d.list.length) {
+      function refresh(animate) {
+        const list = inWindow(current.list);
+        renderText(list, current.partial);
+        if (!list.length) {
           build([]);
           empty.hidden = false;
-          empty.textContent = '至少要有兩筆記錄，才算得出間隔。';
+          empty.textContent = current.list.length
+            ? `最近 ${days} 天沒有可計算的間隔，把拉桿往右拉看看。`
+            : '至少要有兩筆記錄，才算得出間隔。';
           render(performance.now());
           return;
         }
         empty.hidden = true;
-        build(d.list);
-        startedReveal = false;
+        build(list);
+        if (animate) {
+          startedReveal = false;   // 第一次看到時由左到右畫出來
+        } else {
+          startedReveal = true;    // 拖拉桿時直接整條顯示，跟著手指即時變化
+          revealAt = -1e9;
+        }
         wake();
         render(performance.now());
       }
+
+      function setData(d) {
+        current = d;
+        refresh(!built);
+      }
+
+      let pending = 0;
+      daysInput.addEventListener('input', () => {
+        days = Number(daysInput.value);
+        showDays();
+        save('gapDays', days);
+        cancelAnimationFrame(pending);
+        pending = requestAnimationFrame(() => refresh(false));
+      });
 
       window.__gapChart = { setData };
       if (window.__gapData) setData(window.__gapData);
