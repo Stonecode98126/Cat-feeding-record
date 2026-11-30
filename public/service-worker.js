@@ -1,6 +1,6 @@
 // 同源 GET 採「網路優先、失敗才用快取」。
 // 路徑一律用相對寫法，根路徑（Cloudflare Pages）與子路徑（GitHub Pages）都適用。
-const CACHE = 'huahua-petcare-v2';
+const CACHE = 'huahua-petcare-v3';
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(['./'])));
